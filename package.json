@@ -1,0 +1,13 @@
+{
+  "name": "sql-query-doctor",
+  "version": "1.0.0",
+  "description": "QueryRay Doctor — Máy Chụp X-Quang SQL, Sơ Đồ ER, Cây Thực Thi EXPLAIN, Giả Lập Index Ảo ESR & Benchmark 500k Dòng Chuẩn Việt Nam",
+  "main": "server.js",
+  "scripts": {
+    "start": "node --experimental-sqlite --no-warnings server.js",
+    "test": "node --experimental-sqlite --no-warnings tests/smoke-test.js"
+  },
+  "engines": {
+    "node": ">=22.5.0"
+  }
+}

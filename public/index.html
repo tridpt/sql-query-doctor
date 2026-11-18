@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🗄️⚡ QueryRay Doctor — Máy Chụp X-Quang SQL, Sơ Đồ ER & Đua Index 500k Dòng VN (:4220)</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- TOP TELEMETRY BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">🗄️</div>
+      <div>
+        <div class="brand-title">
+          QueryRay Doctor <span class="port-tag">:4220</span>
+        </div>
+        <div class="brand-sub">Máy Chụp X-Quang SQL · Cây EXPLAIN · Giả Lập Index ESR · Sơ Đồ ER · 500k VN Benchmark</div>
+      </div>
+    </div>
+
+    <div class="db-telemetry">
+      <div class="tele-item">
+        <span class="tele-lbl">Database Đang Mở</span>
+        <strong class="tele-val" id="hdrDbTitle">Đang tải...</strong>
+      </div>
+      <div class="tele-item">
+        <span class="tele-lbl">Tổng Bản Ghi</span>
+        <strong class="tele-val cyan" id="hdrTotalRows">0</strong>
+      </div>
+      <div class="tele-item">
+        <span class="tele-lbl">Dung Lượng DB</span>
+        <strong class="tele-val" id="hdrDbSize">0 MB</strong>
+      </div>
+      <div class="tele-item">
+        <span class="tele-lbl">Điểm Schema</span>
+        <strong class="tele-val green" id="hdrSchemaScore">100/100</strong>
+      </div>
+    </div>
+
+    <div class="quick-scale-bar">
+      <button class="btn btn-amber" id="btnQuickPump500k" title="Bơm ngay 300.000 đơn hàng (~470.000 bản ghi tổng) để thấy sự khác biệt tốc độ Index cực gắt!">
+        🚀 Bơm Nhanh 300k Đơn VN
+      </button>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" data-tab="xray">
+      🔬 1. X-Quang SQL & Đua Tốc Độ Index Ảo
+    </button>
+    <button class="nav-tab" data-tab="er">
+      🕸️ 2. Sơ Đồ ER Tương Tác & Kiểm Toán Schema <span class="badge-pill" id="pillAuditCount">0</span>
+    </button>
+    <button class="nav-tab" data-tab="seeder">
+      🇻🇳 3. Bơm 500k Dữ Liệu VN & Tải File .SQLITE/.SQL
+    </button>
+    <button class="nav-tab" data-tab="migration">
+      🛡️ 4. Xuất Zero-Downtime Migration (Postgres · MySQL · SQLite)
+    </button>
+  </nav>
+
+  <!-- ==================================================================== -->
+  <!-- TAB 1: SQL X-RAY WORKBENCH & HYPOTHETICAL INDEX ARENA                -->
+  <!-- ==================================================================== -->
+  <main class="tab-view active" id="tab-xray">
+    <div class="xray-layout">
+      <!-- LEFT SIDEBAR: 8 PRESET CASES + SCHEMA CHEATSHEET -->
+      <aside class="xray-sidebar">
+        <div class="panel-section cases-box">
+          <div class="sec-header">🩺 8 CA BỆNH SQL KINH ĐIỂN</div>
+          <div class="case-list" id="caseList"></div>
+        </div>
+        <div class="panel-section schema-mini-box">
+          <div class="sec-header">📋 CẤU TRÚC BẢNG HIỆN TẠI</div>
+          <div class="schema-mini-tree" id="schemaMiniTree"></div>
+        </div>
+      </aside>
+
+      <!-- MAIN WORKSPACE -->
+      <section class="xray-main">
+        <!-- SQL EDITOR CARD -->
+        <div class="editor-card">
+          <div class="editor-bar">
+            <div class="editor-title">
+              <span>⌨️ Trình Soạn Thảo Truy Vấn SQL (<code>Ctrl + Enter</code> để Chụp X-Quang)</span>
+              <span class="health-chip" id="queryHealthChip">Sức khỏe SQL: --/100</span>
+            </div>
+            <div class="editor-btns">
+              <button class="btn btn-primary" id="btnDiagnoseSql">
+                🔬 Chụp X-Quang & Thực Thi
+              </button>
+            </div>
+          </div>
+          <textarea id="sqlEditor" spellcheck="false" rows="5" placeholder="Dán câu lệnh SELECT / WITH CTE cần khám bệnh vào đây..."></textarea>
+
+          <!-- AUTO-REWRITE BANNER -->
+          <div class="rewrite-banner hidden" id="rewriteBanner">
+            <div class="rw-info">
+              <strong>✨ Bác Sĩ SQL đã tự động viết lại câu truy vấn chuẩn SARGable / Tối ưu:</strong>
+              <code id="rewrittenSqlPreview"></code>
+            </div>
+            <button class="btn btn-emerald" id="btnApplyRewrite">⚡ Thay Bằng Bản Tối Ưu</button>
+          </div>
+        </div>
+
+        <!-- DIAGNOSTIC & BENCHMARK 2-COLUMN SPLIT -->
+        <div class="diag-grid">
+          <!-- COL LEFT: EXPLAIN TREE + ANTI-PATTERNS + PREVIEW ROWS -->
+          <div class="diag-col">
+            <div class="box-card">
+              <div class="card-head">
+                <h3>🌳 Cây Thực Thi Thật (<code>EXPLAIN QUERY PLAN</code>)</h3>
+                <span class="exec-time-tag" id="previewLatencyTag">-- ms</span>
+              </div>
+              <div id="explainTreeContainer" class="explain-tree"></div>
+            </div>
+
+            <div class="box-card">
+              <div class="card-head">
+                <h3>🚨 Chẩn Đoán Lỗi Anti-Pattern</h3>
+                <span class="count-tag" id="antiPatternCountTag">0 phát hiện</span>
+              </div>
+              <div id="antiPatternList" class="issue-list"></div>
+            </div>
+
+            <div class="box-card">
+              <div class="card-head">
+                <h3>📊 Xem Nhanh Kết Quả Truy Vấn</h3>
+                <span class="muted-small" id="previewRowCountLbl">0 dòng</span>
+              </div>
+              <div class="result-table-wrap" id="resultPreviewWrap"></div>
+            </div>
+          </div>
+
+          <!-- COL RIGHT: HYPOTHETICAL INDEX LAB & RACE BENCHMARK -->
+          <div class="diag-col">
+            <div class="box-card highlight-border">
+              <div class="card-head">
+                <h3>🧪 Giả Lập Index Ảo Chuẩn ESR & Đua Tốc Độ Trước / Sau</h3>
+              </div>
+              <p class="muted-desc">
+                Chọn một gợi ý Index tối ưu theo quy tắc <strong>Equality ➔ Sort ➔ Range (ESR)</strong> bên dưới hoặc tự gõ lệnh <code>CREATE INDEX</code> của riêng bạn để đo tốc độ thực tế bằng nano-giây!
+              </p>
+
+              <div id="indexCandidateList" class="candidate-list"></div>
+
+              <div class="form-block">
+                <label>Lệnh DDL Index đem vào phòng đua (có thể sửa tay):</label>
+                <textarea id="benchIndexDdl" rows="3" spellcheck="false" placeholder="CREATE INDEX idx_custom ON orders(...);"></textarea>
+              </div>
+
+              <div class="bench-actions">
+                <button class="btn btn-amber" id="btnRunWhatIfBench">
+                  🏎️ Đua Tốc Độ Giả Lập (What-If)
+                </button>
+                <button class="btn btn-emerald" id="btnApplyIndexPermanent">
+                  📌 Đánh Index Thật Vào DB Lab
+                </button>
+                <button class="btn btn-ghost" id="btnSendToMigration">
+                  🛡️ Xuất Migration
+                </button>
+              </div>
+
+              <!-- BENCHMARK RESULT ARENA -->
+              <div id="benchmarkResultBox" class="bench-arena hidden"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================================================================== -->
+  <!-- TAB 2: INTERACTIVE ER DIAGRAM & 4-AXIS SCHEMA AUDITOR                -->
+  <!-- ==================================================================== -->
+  <main class="tab-view" id="tab-er">
+    <div class="er-layout">
+      <section class="er-canvas-wrap">
+        <div class="er-toolbar">
+          <span>🕸️ <strong>Sơ Đồ Liên Kết Thực Thể (ER Diagram)</strong> — Kéo các bảng để sắp xếp góc nhìn</span>
+          <button class="btn btn-ghost" id="btnResetErLayout">📐 Sắp xếp lại lưới</button>
+        </div>
+        <div class="er-viewport" id="erViewport">
+          <svg class="er-edges-svg" id="erEdgesSvg" width="2400" height="1800"></svg>
+          <div class="er-nodes-layer" id="erNodesLayer"></div>
+        </div>
+      </section>
+
+      <aside class="er-audit-rail">
+        <div class="card-head">
+          <h3>🩺 Kiểm Toán Thiết Kế Schema (4 Trục)</h3>
+          <span class="score-badge" id="auditScoreBadge">100/100</span>
+        </div>
+        <p class="muted-desc">
+          Tự động rà soát Khóa ngoại quên đánh Index, các cặp Index trùng tiền tố gây tốn RAM/IOPS ghi, và cột dữ liệu cá nhân nhạy cảm (PII).
+        </p>
+        <div id="schemaAuditList" class="audit-list"></div>
+      </aside>
+    </div>
+  </main>
+
+  <!-- ==================================================================== -->
+  <!-- TAB 3: 500K VN DATA SEEDER & CUSTOM .SQLITE / .SQL UPLOAD            -->
+  <!-- ==================================================================== -->
+  <main class="tab-view" id="tab-seeder">
+    <div class="seeder-grid">
+      <section class="box-card">
+        <h3>🇻🇳 1. Máy Bơm Dữ Liệu Giả Lập Phân Phối Thực Tế Việt Nam (50k ➔ 500k Dòng)</h3>
+        <p class="muted-desc">
+          Sinh dữ liệu tốc độ C++ (Multi-Row Prepared Batching) với phân phối lệch Pareto theo tỉnh thành (TP.HCM, Hà Nội, Đà Nẵng...), đầu số di động VN, kênh Shopee/TikTok/VietQR để kiểm chứng hiệu năng SQL ở quy mô lớn thực sự.
+        </p>
+
+        <div class="form-block">
+          <label>Chọn Mô Hình Nghiệp Vụ (Domain Schema)</label>
+          <select id="seedDomainSelect"></select>
+        </div>
+
+        <div class="form-block">
+          <label>Quy Mô Số Dòng Bảng Giao Dịch Chính: <strong id="seedRowLabel" style="color:#38bdf8">150.000 dòng</strong></label>
+          <input type="range" id="seedRowSlider" min="20000" max="500000" step="10000" value="150000" />
+          <div class="preset-scale-btns">
+            <button class="chip" data-rows="50000">50.000 dòng (Nhẹ)</button>
+            <button class="chip" data-rows="150000">150.000 dòng (Vừa)</button>
+            <button class="chip" data-rows="300000">300.000 dòng (Nặng)</button>
+            <button class="chip" data-rows="500000">🔥 500.000 dòng (Stress Test)</button>
+          </div>
+        </div>
+
+        <button class="btn btn-amber btn-large" id="btnExecuteSeed">
+          🚀 Khởi Tạo & Bơm Dữ Liệu Ngay
+        </button>
+
+        <pre class="seed-log" id="seedResultLog">Sẵn sàng bơm dữ liệu.</pre>
+      </section>
+
+      <section class="box-card">
+        <h3>📂 2. Mang Database Thật Của Bạn Vào Chụp X-Quang (<code>.sqlite</code> · <code>.db</code> · <code>.sql</code>)</h3>
+        <p class="muted-desc">
+          Kéo thả bất kỳ tệp cơ sở dữ liệu SQLite nào từ các dự án khác trên máy (hoặc file dump <code>.sql</code>) để dựng Sơ đồ ER, tìm Khóa ngoại thiếu Index và tối ưu truy vấn trực tiếp!
+        </p>
+
+        <div class="db-dropzone" id="dbUploadDropzone">
+          <div class="dz-big-icon">🗄️</div>
+          <strong>Kéo & Thả tệp <code>.sqlite</code>, <code>.db</code> hoặc <code>.sql</code> vào đây</strong>
+          <span>Hoặc bấm nút bên dưới để chọn tệp từ ổ cứng (100% xử lý cục bộ Offline)</span>
+          <button class="btn btn-primary" id="btnPickDbFile">Chọn File Database</button>
+          <input type="file" id="dbFileInput" accept=".sqlite,.sqlite3,.db,.sql" hidden />
+        </div>
+
+        <pre class="seed-log" id="uploadDbResultLog">Chưa tải tệp ngoài nào.</pre>
+      </section>
+    </div>
+  </main>
+
+  <!-- ==================================================================== -->
+  <!-- TAB 4: ZERO-DOWNTIME MIGRATION & ROLLBACK STUDIO                     -->
+  <!-- ==================================================================== -->
+  <main class="tab-view" id="tab-migration">
+    <div class="mig-layout">
+      <div class="box-card mig-controls">
+        <h3>🛡️ Cấu Hình Sinh Kịch Bản Zero-Downtime Migration</h3>
+        <p class="muted-desc">
+          Trên môi trường Production đang có hàng triệu giao dịch, chạy lệnh <code>CREATE INDEX</code> thường sẽ <strong>khóa cứng bảng (Table Lock)</strong> làm treo toàn bộ API! Công cụ này sinh mã Online DDL không khóa bảng kèm kịch bản Rollback an toàn.
+        </p>
+
+        <div class="form-block">
+          <label>Hệ Quản Trị Cơ Sở Dữ Liệu Đích (Target Dialect)</label>
+          <div class="dialect-group" id="dialectButtons">
+            <button class="dialect-btn active" data-dialect="postgres">🐘 PostgreSQL 14+ (CONCURRENTLY)</button>
+            <button class="dialect-btn" data-dialect="mysql">🐬 MySQL 8.0 (INPLACE · LOCK=NONE)</button>
+            <button class="dialect-btn" data-dialect="sqlite">🪶 SQLite 3 (WAL + ANALYZE)</button>
+          </div>
+        </div>
+
+        <div class="form-block">
+          <label>Các câu lệnh Index DDL nguồn</label>
+          <textarea id="migSourceDdl" rows="5" spellcheck="false"></textarea>
+        </div>
+
+        <div class="form-block">
+          <label>Ghi chú Ticket / PR</label>
+          <input type="text" id="migNoteInput" value="Tối ưu Composite Index từ QueryRay Doctor" />
+        </div>
+
+        <button class="btn btn-primary" id="btnGenerateMig">⚡ Tạo Kịch Bản Migration + Rollback</button>
+      </div>
+
+      <div class="box-card mig-output">
+        <div class="card-head">
+          <h3 id="migFileNameTitle">📄 migration_output.sql</h3>
+          <div class="editor-btns">
+            <button class="btn btn-ghost" id="btnCopyMig">📋 Copy SQL</button>
+            <button class="btn btn-emerald" id="btnDownloadMig">⬇️ Tải File .SQL</button>
+          </div>
+        </div>
+        <pre class="mig-code-box" id="migCodeOutput"></pre>
+      </div>
+    </div>
+  </main>
+
+  <div class="toast-area" id="toastArea"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
