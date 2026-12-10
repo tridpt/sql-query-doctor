@@ -2,12 +2,24 @@
 
 > **Phòng Khám & Tối Ưu Hóa Hiệu Năng Cơ Sở Dữ Liệu Thực Chiến** — Giải phẫu cây thực thi `EXPLAIN QUERY PLAN`, bắt 10 bẫy Anti-Pattern kèm tự động viết lại câu SQL chuẩn SARGable, giả lập Index ảo theo quy tắc vàng **ESR (`Equality ➔ Sort ➔ Range`)**, bơm **500.000 dòng dữ liệu chuẩn Việt Nam** trong ~1 giây và xuất kịch bản **Zero-Downtime Migration** cho PostgreSQL / MySQL / SQLite.
 
-## 🚀 Khởi chạy nhanh (Zero-Dependency Node.js v22 + C++ `node:sqlite`)
+## 📸 Giao diện Dashboard
+
+![Phòng khám X-Quang SQL, EXPLAIN QUERY PLAN & gợi ý Index chuẩn ESR](docs/preview-xray.png)
+
+![Sơ đồ ER tương tác & kiểm toán thiết kế Schema](docs/preview-er-schema.png)
+
+## 📊 Nguồn dữ liệu & Phạm vi sử dụng
+
+- **Dữ liệu mặc định trong phòng Lab:** Tập dữ liệu thương mại điện tử đa kênh (`200k–500k` bản ghi) được **sinh tổng hợp (`lib/vn-seeder.js`)** với phân phối lệch Pareto để phục vụ đo hiệu năng truy vấn và đánh giá Index.
+- **Hỗ trợ dữ liệu thực tế:** Có thể nạp trực tiếp tệp `.SQLITE`, `.DB` hoặc `.SQL` từ dự án thực tế để quét sơ đồ ER, phát hiện khóa ngoại thiếu Index và tối ưu truy vấn.
+
+## 🚀 Khởi chạy nhanh (Zero-Dependency Node.js v22.5+ & `node:sqlite`)
+
+Từ thư mục gốc của repo:
 
 ```powershell
-cd d:\AI_App\sql-query-doctor
-node server.js
-# Hoặc click đúp start.bat ➔ Mở http://localhost:4220
+node --experimental-sqlite --no-warnings server.js
+# Hoặc chạy: npm start / click đúp start.bat ➔ Mở http://localhost:4220
 ```
 
 Chạy kiểm định tự động đầu-cuối:
